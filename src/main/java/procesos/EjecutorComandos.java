@@ -119,6 +119,9 @@ public class EjecutorComandos {
     }
 
     private Informe lanzar(List<String> comando, Path directorio) throws IOException {
+        if (directorio == null || !Files.isDirectory(directorio) || !Files.isReadable(directorio)) {
+            throw new IOException("El directorio de trabajo no es válido o no es accesible: " + directorio);
+        }
         String texto = String.join(" ", comando);
         LocalDateTime inicio = LocalDateTime.now();
         Process proceso = new ProcessBuilder(comando)

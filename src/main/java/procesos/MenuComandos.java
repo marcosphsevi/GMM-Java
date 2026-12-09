@@ -7,65 +7,89 @@ import util.Consola;
 import java.nio.file.Path;
 import java.util.List;
 
-/** Interfaz de consola del ejecutor de comandos (módulo 2). */
+/** Interfaz de consola para el ejecutor multiplataforma de comandos (módulo 2). */
 public class MenuComandos {
     private final EjecutorComandos ejecutor;
+    private Path directorioTrabajo;
 
     public MenuComandos(HistorialEjecuciones historial) {
         this.ejecutor = new EjecutorComandos(historial);
+        this.directorioTrabajo = ejecutor.validarDirectorio("");
     }
 
     public void ejecutar() {
         boolean volver = false;
         while (!volver) {
             imprimirMenu();
-            int opcion = Consola.leerEntero("Seleccione una opcion: ");
-            if (opcion == 0) {
-                volver = true;
-            } else if (opcion >= 1 && opcion <= Operacion.values().length) {
-                ejecutarOperacion(Operacion.values()[opcion - 1]);
-            } else {
-                System.out.println("Opción no válida.");
+            try {
+                switch (Consola.leerEntero("Seleccione una opcion: ")) {
+                    case 1 -> ejecutarOperacion(Operacion.LISTAR_ARCHIVOS, null);
+                    case 2 -> ejecutarOperacion(Operacion.INFO_RED, null);
+                    case 3 -> ejecutarOperacion(Operacion.NOMBRE_EQUIPO, null);
+                    case 4 -> ejecutarOperacion(Operacion.VERSION_JAVA, null);
+                    case 5 -> ejecutarClaseJava();
+                    case 6 -> cambiarDirectorio();
+                    case 0 -> volver = true;
+                    default -> System.out.println("Opción no válida.");
+                }
+            } catch (IllegalArgumentException e) {
+                System.out.println("ERROR: " + e.getMessage());
             }
         }
     }
 
     private void imprimirMenu() {
-        System.out.println("\n===== EJECUTOR MULTIPLATAFORMA DE COMANDOS =====");
-        Operacion[] operaciones = Operacion.values();
-        for (int i = 0; i < operaciones.length; i++) {
-            System.out.printf("    [%d] %s%n", i + 1, operaciones[i].getDescripcion());
-        }
-        System.out.println("    [0] Volver");
+        System.out.println("""
+
+                ===== EJECUTOR MULTIPLATAFORMA DE COMANDOS =====
+                Directorio de trabajo: %s
+                    [1] %s
+                    [2] %s
+                    [3] %s
+                    [4] %s
+                    [5] %s
+                    [6] Cambiar directorio de trabajo
+                    [0] Volver""".formatted(
+                directorioTrabajo,
+                Operacion.LISTAR_ARCHIVOS.getDescripcion(),
+                Operacion.INFO_RED.getDescripcion(),
+                Operacion.NOMBRE_EQUIPO.getDescripcion(),
+                Operacion.VERSION_JAVA.getDescripcion(),
+                Operacion.CLASE_JAVA.getDescripcion()
+        ));
     }
 
-    private void ejecutarOperacion(Operacion operacion) {
-        try {
-            Path directorio = ejecutor.validarDirectorio(
-                    Consola.leerTexto("Directorio de trabajo (Enter = actual): "));
-            System.out.println("Directorio elegido: " + directorio);
-
-            List<String> extra = List.of();
-            if (operacion == Operacion.CLASE_JAVA) {
-                extra = List.of(
-                        Consola.leerTexto("Classpath (por ejemplo target/classes): "),
-                        Consola.leerTexto("Nombre completo de la clase: "));
-            }
-            mostrar(ejecutor.ejecutar(operacion, directorio, extra));
-        } catch (IllegalArgumentException e) {
-            System.out.println("ERROR: " + e.getMessage());
-        }
+    private void cambiarDirectorio() {
+        String entrada = Consola.leerTexto(
+                "Nueva ruta del directorio (vacío para usar el directorio actual): ");
+        Path nuevo = ejecutor.validarDirectorio(entrada);
+        this.directorioTrabajo = nuevo;
+        System.out.println("Directorio de trabajo actualizado a: " + directorioTrabajo);
     }
 
-    private void mostrar(Informe informe) {
-        System.out.println("\nComando: " + informe.comando());
+    private void ejecutarClaseJava() {
+        String classpath = Consola.leerTexto("Classpath (ej. target/classes): ");
+        String clase = Consola.leerTexto("Nombre completo de la clase (ej. paquete.Clase): ");
+        ejecutarOperacion(Operacion.CLASE_JAVA, List.of(classpath, clase));
+    }
+
+    private void ejecutarOperacion(Operacion operacion, List<String> extra) {
+        Informe informe = ejecutor.ejecutar(operacion, directorioTrabajo, extra);
+        System.out.println("\n--- RESULTADO: " + operacion.getDescripcion() + " ---");
+        System.out.println("Comando ejecutado:     " + informe.comando());
         System.out.println("Directorio de trabajo: " + informe.directorio());
-        if (!informe.salida().isEmpty()) {
-            System.out.println("--- Salida ---");
-            System.out.println(informe.salida());
-            System.out.println("--------------");
+        System.out.println("Estado / Resultado:    " + informe.resultado() + " - " + informe.resultado().getExplicacion());
+        if (informe.codigoSalida() != null) {
+            System.out.println("Código de salida:      " + informe.codigoSalida());
         }
-        System.out.println("Resultado: " + informe.resultado() + " (" + informe.resultado().getExplicacion() + ")");
-        System.out.println("Detalle: " + informe.detalle());
+        if (informe.detalle() != null && !informe.detalle().isBlank()) {
+            System.out.println("Detalle:               " + informe.detalle());
+        }
+        System.out.println("Salida del proceso:");
+        if (informe.salida() == null || informe.salida().isBlank()) {
+            System.out.println("  (sin salida)");
+        } else {
+            System.out.println(informe.salida());
+        }
     }
 }
