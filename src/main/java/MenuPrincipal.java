@@ -1,6 +1,10 @@
+import planificacion.MenuPlanificacion;
+import procesos.HistorialEjecuciones;
 import util.Consola;
 
 public class MenuPrincipal {
+    private final HistorialEjecuciones historial = new HistorialEjecuciones();
+
     private void impMenu (String so, String java, int cpus){
         System.out.printf("""
                     GMM-JAVA | GESTOR MULTIPROCESO
@@ -52,12 +56,8 @@ public class MenuPrincipal {
                     case 6 ->{
 
                     }
-                    case 7 ->{
-
-                    }
-                    case 8 ->{
-
-                    }
+                    case 7 -> new MenuPlanificacion().ejecutar();
+                    case 8 -> historial.mostrar();
                     default ->{
                         System.out.println("La opción no se contempla, elige una opción disponible");
                     }
