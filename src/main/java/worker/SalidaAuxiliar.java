@@ -6,7 +6,6 @@ import java.nio.file.Path;
 
 /**
  * Proceso hijo auxiliar para analizar un fichero y devolver su resumen por stdout.
- * Argumento: <rutaFichero>
  */
 public class SalidaAuxiliar {
     public static void main(String[] args) {

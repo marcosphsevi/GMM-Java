@@ -3,7 +3,6 @@ package procesos;
 /**
  * Programa Java auxiliar para probar códigos de salida con System.exit(n)
  * y esperas prolongadas para forzar timeouts/cancelaciones.
- * Argumentos: <codigoSalida> [segundosEspera]
  */
 public class ProcesoAuxiliarSalida {
     public static void main(String[] args) {
