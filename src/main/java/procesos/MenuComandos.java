@@ -67,8 +67,21 @@ public class MenuComandos {
     }
 
     private void ejecutarClaseJava() {
-        String classpath = Consola.leerTexto("Classpath (ej. target/classes): ");
-        String clase = Consola.leerTexto("Nombre completo de la clase (ej. paquete.Clase): ");
+        String classpathDefecto = System.getProperty("java.class.path", "target/classes");
+        String claseDefecto = "procesos.ProcesoAuxiliarSalida";
+
+        String classpath = Consola.leerTexto(
+                "Classpath [campo vacío = " + classpathDefecto + "]: ");
+        if (classpath.isBlank()) {
+            classpath = classpathDefecto;
+        }
+
+        String clase = Consola.leerTexto(
+                "Nombre completo de la clase [campo vacío = " + claseDefecto + "]: ");
+        if (clase.isBlank()) {
+            clase = claseDefecto;
+        }
+
         ejecutarOperacion(Operacion.CLASE_JAVA, List.of(classpath, clase));
     }
 

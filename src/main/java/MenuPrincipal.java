@@ -3,6 +3,7 @@ import entorno.MenuEntorno;
 import planificacion.MenuPlanificacion;
 import procesos.HistorialEjecuciones;
 import procesos.MenuComandos;
+import procesos.MenuProcesos;
 import util.Consola;
 
 public class MenuPrincipal {
@@ -46,7 +47,7 @@ public class MenuPrincipal {
                     case 1 -> new MenuEntorno().ejecutar();
                     case 2 -> new MenuComandos(historial).ejecutar();
                     case 3 ->{
-
+                        new MenuProcesos(historial).ejecutar();
                     }
                     case 4 ->{
 
