@@ -6,6 +6,7 @@ import procesos.HistorialEjecuciones;
 import procesos.MenuComandos;
 import procesos.MenuProcesos;
 import util.Consola;
+import worker.MenuParalelo;
 
 public class MenuPrincipal {
     private final HistorialEjecuciones historial = new HistorialEjecuciones();
@@ -42,22 +43,16 @@ public class MenuPrincipal {
             opcion = Consola.leerEntero("");
             try {
                 switch (opcion){
-                    case 0 ->{
-                        System.out.println("SALIR");
-                    }
+                    case 0 -> System.out.println("SALIR");
                     case 1 -> new MenuEntorno().ejecutar();
                     case 2 -> new MenuComandos(historial).ejecutar();
                     case 3 -> new MenuProcesos(historial).ejecutar();
                     case 4 -> new MenuComunicacion().ejecutar();
-                    case 5 ->{
-
-                    }
+                    case 5 -> new MenuParalelo().ejecutar();
                     case 6 -> new MenuBernstein().ejecutar();
                     case 7 -> new MenuPlanificacion().ejecutar();
                     case 8 -> historial.mostrar();
-                    default ->{
-                        System.out.println("La opción no se contempla, elige una opción disponible");
-                    }
+                    default -> System.out.println("La opción no se contempla, elige una opción disponible");
                 }
             }catch (Exception e) {
                 System.out.println("ERROR: " + e.getMessage());
