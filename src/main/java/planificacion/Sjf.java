@@ -1,5 +1,5 @@
 package planificacion;
 
-public class Sjf implements Planificador {
+/*public class Sjf implements Planificador {
 
-}
+}*/

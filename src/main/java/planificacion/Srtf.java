@@ -1,5 +1,5 @@
 package planificacion;
 
-public class Srtf implements Planificador {
+/*public class Srtf implements Planificador {
 
-}
+}*/

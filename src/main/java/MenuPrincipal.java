@@ -1,3 +1,5 @@
+import util.Consola;
+
 public class MenuPrincipal {
     private void impMenu (String so, String java, int cpus){
         System.out.printf("""
@@ -20,11 +22,50 @@ public class MenuPrincipal {
     }
 
     public void menu (){
+        int opcion;
         String so = System.getProperty("os.name");
         String java = System.getProperty("java.version");
         int cpus = Runtime.getRuntime().availableProcessors();
-        while (true){
+        do {
             impMenu(so, java, cpus);
-        }
+            opcion = Consola.leerEntero("");
+            try {
+                switch (opcion){
+                    case 0 ->{
+                        System.out.println("SALIR");
+                    }
+                    case 1 ->{
+
+                    }
+                    case 2 ->{
+
+                    }
+                    case 3 ->{
+
+                    }
+                    case 4 ->{
+
+                    }
+                    case 5 ->{
+
+                    }
+                    case 6 ->{
+
+                    }
+                    case 7 ->{
+
+                    }
+                    case 8 ->{
+
+                    }
+                    default ->{
+                        System.out.println("La opción no se contempla, elige una opción disponible");
+                    }
+                }
+            }catch (Exception e) {
+                System.out.println("ERROR: " + e.getMessage());
+            }
+        } while (opcion != 0);
+        System.out.println("Cerrando programa...");
     }
 }

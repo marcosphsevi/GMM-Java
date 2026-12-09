@@ -1,5 +1,8 @@
 package planificacion;
 
-public interface Planificador {
+import java.util.List;
 
+public interface Planificador {
+    String nombre();
+    ResultadoSimulacion simular(List<ProcesoCpu> procesos);
 }

@@ -1,5 +1,5 @@
 package planificacion;
 
-public class Fcfs implements Planificador {
+/*public class Fcfs implements Planificador {
 
-}
+}*/

@@ -1,5 +1,5 @@
 package planificacion;
 
-public class PrioridadesNoExpropiativo implements Planificador {
+/*public class PrioridadesNoExpropiativo implements Planificador {
 
-}
+}*/
