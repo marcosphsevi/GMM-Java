@@ -1,83 +1,132 @@
 package worker;
 
-import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 public class Lanzador {
 
-    public record ResultadoWorker(
-            Path fichero,
-            long pid,
+    public static final char[] VOCALES = {'A', 'E', 'I', 'O', 'U'};
+
+    public record DetalleVocal(
+            char vocal,
+            Path ficheroResultado,
+            Path ficheroErrores,
             int codigoSalida,
-            String salida,
-            long duracionMs) {}
+            String resumenResultado,
+            boolean correcto) {}
 
-    private record ProcesoActivo(Path fichero, Process proceso, long inicioNanos) {}
+    public record InformeEjecucion(
+            Path ficheroEntrada,
+            boolean concurrente,
+            long duracionMs,
+            List<DetalleVocal> detalles) {
 
-    public List<ResultadoWorker> procesarEnParalelo(List<Path> ficheros) throws IOException {
-        if (ficheros == null || ficheros.isEmpty()) {
-            throw new IllegalArgumentException("Debes indicar al menos un fichero.");
+        public boolean todoCorrecto() {
+            return detalles.stream().allMatch(DetalleVocal::correcto);
         }
+    }
 
-        String javaBin = ProcessHandle.current().info().command().orElse("java");
-        String classpath = System.getProperty("java.class.path", "target/classes");
+    private record ProcesoLanzado(
+            char vocal,
+            Path ficheroResultado,
+            Path ficheroErrores,
+            Process proceso) {}
 
-        List<ProcesoActivo> activos = new ArrayList<>();
+    public InformeEjecucion ejecutar(Path ficheroEntrada, Path carpetaSalida, boolean concurrente)
+            throws IOException {
+        if (ficheroEntrada == null || !Files.exists(ficheroEntrada) || !Files.isRegularFile(ficheroEntrada)) {
+            throw new IOException("El fichero de entrada no existe: " + ficheroEntrada);
+        }
+        Files.createDirectories(carpetaSalida);
+
+        long inicioNs = System.nanoTime();
+        List<DetalleVocal> detalles = concurrente
+                ? ejecutarConcurrente(ficheroEntrada, carpetaSalida)
+                : ejecutarSecuencial(ficheroEntrada, carpetaSalida);
+        long duracionMs = (System.nanoTime() - inicioNs) / 1_000_000L;
+
+        return new InformeEjecucion(ficheroEntrada, concurrente, duracionMs, detalles);
+    }
+
+    private List<DetalleVocal> ejecutarSecuencial(Path ficheroEntrada, Path carpetaSalida) throws IOException {
+        List<DetalleVocal> detalles = new ArrayList<>();
+        for (char vocal : VOCALES) {
+            ProcesoLanzado lanzado = iniciarProceso(ficheroEntrada, carpetaSalida, vocal);
+            detalles.add(esperarYLeer(lanzado));
+        }
+        return detalles;
+    }
+
+    private List<DetalleVocal> ejecutarConcurrente(Path ficheroEntrada, Path carpetaSalida) throws IOException {
+        List<ProcesoLanzado> lanzados = new ArrayList<>();
         try {
-            for (Path fichero : ficheros) {
-                List<String> comando = List.of(
-                        javaBin,
-                        "-cp",
-                        classpath,
-                        SalidaAuxiliar.class.getName(),
-                        fichero.toAbsolutePath().toString());
-
-                long inicio = System.nanoTime();
-                Process proceso = new ProcessBuilder(comando)
-                        .redirectErrorStream(true)
-                        .start();
-                proceso.getOutputStream().close();
-                activos.add(new ProcesoActivo(fichero, proceso, inicio));
+            for (char vocal : VOCALES) {
+                lanzados.add(iniciarProceso(ficheroEntrada, carpetaSalida, vocal));
             }
-
-            List<ResultadoWorker> resultados = new ArrayList<>();
-            for (ProcesoActivo item : activos) {
-                Process p = item.proceso();
-                String salida = leerSalida(p);
-                int codigo = esperarProceso(p);
-                long duracionMs = (System.nanoTime() - item.inicioNanos()) / 1_000_000L;
-                resultados.add(new ResultadoWorker(item.fichero(), p.pid(), codigo, salida, duracionMs));
+            List<DetalleVocal> detalles = new ArrayList<>();
+            for (ProcesoLanzado lanzado : lanzados) {
+                detalles.add(esperarYLeer(lanzado));
             }
-            return resultados;
+            return detalles;
         } finally {
-            for (ProcesoActivo item : activos) {
-                if (item.proceso().isAlive()) {
-                    item.proceso().destroyForcibly();
+            for (ProcesoLanzado lanzado : lanzados) {
+                if (lanzado.proceso().isAlive()) {
+                    lanzado.proceso().destroyForcibly();
                 }
             }
         }
     }
 
-    private String leerSalida(Process proceso) throws IOException {
-        try (BufferedReader br = new BufferedReader(
-                new InputStreamReader(proceso.getInputStream(), StandardCharsets.UTF_8))) {
-            return br.lines().collect(Collectors.joining(System.lineSeparator()));
-        }
+    private ProcesoLanzado iniciarProceso(Path ficheroEntrada, Path carpetaSalida, char vocal) throws IOException {
+        Path res = carpetaSalida.resolve("Resultado_" + vocal + ".txt");
+        Path err = carpetaSalida.resolve("Errores_" + vocal + ".txt");
+        Files.deleteIfExists(res);
+        Files.deleteIfExists(err);
+
+        String javaBin = ProcessHandle.current().info().command().orElse("java");
+        String classpath = System.getProperty("java.class.path", "target/classes");
+
+        List<String> comando = List.of(
+                javaBin,
+                "-cp",
+                classpath,
+                SalidaAuxiliar.class.getName(),
+                ficheroEntrada.toAbsolutePath().toString(),
+                String.valueOf(vocal),
+                res.toAbsolutePath().toString(),
+                err.toAbsolutePath().toString());
+
+        Process proceso = new ProcessBuilder(comando)
+                .inheritIO()
+                .start();
+        return new ProcesoLanzado(vocal, res, err, proceso);
     }
 
-    private int esperarProceso(Process proceso) throws IOException {
+    private DetalleVocal esperarYLeer(ProcesoLanzado lanzado) throws IOException {
+        int codigo;
         try {
-            return proceso.waitFor();
+            codigo = lanzado.proceso().waitFor();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            proceso.destroyForcibly();
-            throw new IOException("Espera interrumpida durante el procesamiento paralelo", e);
+            lanzado.proceso().destroyForcibly();
+            throw new IOException("Espera interrumpida en la vocal " + lanzado.vocal(), e);
         }
+
+        boolean ok = (codigo == 0) && Files.exists(lanzado.ficheroResultado());
+        String resumen = ok
+                ? Files.readString(lanzado.ficheroResultado(), StandardCharsets.UTF_8).replaceAll("\\R+", " | ").trim()
+                : "Sin resultado (ver " + lanzado.ficheroErrores().getFileName() + ")";
+
+        return new DetalleVocal(
+                lanzado.vocal(),
+                lanzado.ficheroResultado(),
+                lanzado.ficheroErrores(),
+                codigo,
+                resumen,
+                ok);
     }
 }

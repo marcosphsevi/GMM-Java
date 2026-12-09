@@ -1,0 +1,3 @@
+Fichero: texto_prueba.txt
+Vocal: O
+Apariciones: 1

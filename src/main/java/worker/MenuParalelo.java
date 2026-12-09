@@ -2,14 +2,12 @@ package worker;
 
 import util.Consola;
 import util.Rutas;
-import worker.Lanzador.ResultadoWorker;
+import worker.Lanzador.DetalleVocal;
+import worker.Lanzador.InformeEjecucion;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 
 public class MenuParalelo {
     private final Lanzador lanzador = new Lanzador();
@@ -20,9 +18,9 @@ public class MenuParalelo {
             imprimirMenu();
             try {
                 switch (Consola.leerEntero("Seleccione una opcion: ")) {
-                    case 1 -> procesarCarpetaDatos();
-                    case 2 -> procesarRutasManuales();
-                    case 3 -> crearFicherosDemo();
+                    case 1 -> ejecutarModo(false);
+                    case 2 -> ejecutarModo(true);
+                    case 3 -> compararModos();
                     case 0 -> volver = true;
                     default -> System.out.println("Opción no válida.");
                 }
@@ -35,64 +33,65 @@ public class MenuParalelo {
     private void imprimirMenu() {
         System.out.println("""
 
-                ===== PROCESAMIENTO PARALELO DE FICHEROS =====
-                    [1] Procesar todos los ficheros de la carpeta 'datos'
-                    [2] Indicar rutas de ficheros manualmente
-                    [3] Generar ficheros de ejemplo en 'datos'
+                ===== PROCESAMIENTO PARALELO DE FICHEROS (5 VOCALES) =====
+                    [1] Ejecutar en modo SECUENCIAL
+                    [2] Ejecutar en modo CONCURRENTE
+                    [3] Comparar ejecución SECUENCIAL vs CONCURRENTE
                     [0] Volver""");
     }
 
-    private void procesarCarpetaDatos() throws IOException {
-        Path carpetaDatos = Rutas.datos();
-        List<Path> ficheros;
-        try (var stream = Files.list(carpetaDatos)) {
-            ficheros = stream.filter(Files::isRegularFile).sorted().toList();
+    private Path pedirFicheroEntrada() throws IOException {
+        Path defecto = Rutas.datos().resolve("texto_prueba.txt");
+        String entrada = Consola.leerTexto("Ruta del fichero [vacío = " + defecto + "]: ");
+        Path elegido = entrada.isBlank() ? defecto : Path.of(entrada);
+        if (!Files.exists(elegido) || !Files.isRegularFile(elegido)) {
+            throw new IOException("El fichero no existe: " + elegido);
         }
-        if (ficheros.isEmpty()) {
-            System.out.println("No hay ficheros en " + carpetaDatos + ". Usa la opción [3] para crear unos de prueba.");
-            return;
-        }
-        ejecutarYMostrar(ficheros);
+        return elegido;
     }
 
-    private void procesarRutasManuales() throws IOException {
-        System.out.println("Escribe rutas de ficheros una a una (línea vacía para lanzar):");
-        List<Path> ficheros = new ArrayList<>();
-        while (true) {
-            String entrada = Consola.leerTexto("  Fichero " + (ficheros.size() + 1) + ": ");
-            if (entrada.isBlank()) break;
-            ficheros.add(Path.of(entrada));
-        }
-        ejecutarYMostrar(ficheros);
+    private void ejecutarModo(boolean concurrente) throws IOException {
+        Path fichero = pedirFicheroEntrada();
+        Path salida = Rutas.resultados();
+        InformeEjecucion informe = lanzador.ejecutar(fichero, salida, concurrente);
+        imprimirInforme(informe, null);
     }
 
-    private void crearFicherosDemo() throws IOException {
-        Path carpetaDatos = Rutas.datos();
-        escribirSiVacio(carpetaDatos.resolve("texto_prueba.txt"),
-                "Primera linea de prueba\nSegunda linea con mas palabras\n\nUltima linea\n");
-        escribirSiVacio(carpetaDatos.resolve("log_muestra.txt"),
-                "INFO Inicio del sistema\nWARN Disco al 75%\nINFO Proceso finalizado\n");
-        escribirSiVacio(carpetaDatos.resolve("notas.txt"),
-                "Repasar procesos e hilos\nComprobar tuberias y flujos\n");
-        System.out.println("Ficheros listos en: " + carpetaDatos);
+    private void compararModos() throws IOException {
+        Path fichero = pedirFicheroEntrada();
+        Path salida = Rutas.resultados();
+
+        InformeEjecucion secuencial = lanzador.ejecutar(fichero, salida, false);
+        InformeEjecucion concurrente = lanzador.ejecutar(fichero, salida, true);
+
+        imprimirInforme(concurrente, secuencial.duracionMs());
+        System.out.println("""
+                Nota: la ejecución concurrente no siempre es más rápida en ficheros pequeños
+                porque crear 5 procesos JVM tiene un coste de arranque superior al trabajo de lectura.""");
     }
 
-    private void escribirSiVacio(Path destino, String contenido) throws IOException {
-        if (!Files.exists(destino) || Files.size(destino) == 0) {
-            Files.writeString(destino, contenido, StandardCharsets.UTF_8);
-        }
-    }
+    private void imprimirInforme(InformeEjecucion informe, Long tiempoSecuencialMs) {
+        System.out.println("\nANALISIS DEL FICHERO");
+        System.out.println("Fichero: " + informe.ficheroEntrada().getFileName());
+        System.out.println("Modalidad: " + (informe.concurrente() ? "CONCURRENTE" : "SECUENCIAL"));
+        System.out.println("Procesos lanzados: " + informe.detalles().size());
 
-    private void ejecutarYMostrar(List<Path> ficheros) throws IOException {
-        long inicioTotal = System.nanoTime();
-        List<ResultadoWorker> resultados = lanzador.procesarEnParalelo(ficheros);
-        long totalMs = (System.nanoTime() - inicioTotal) / 1_000_000L;
-
-        System.out.println("\n--- RESULTADOS DEL PROCESAMIENTO PARALELO ---");
-        for (ResultadoWorker r : resultados) {
-            System.out.printf("PID=%d | Exit=%d | %d ms | %s%n",
-                    r.pid(), r.codigoSalida(), r.duracionMs(), r.salida());
+        for (DetalleVocal d : informe.detalles()) {
+            String estado = d.correcto() ? "Finalizado" : "Error (exit " + d.codigoSalida() + ")";
+            System.out.printf("%c -> %s | %s | %s%n",
+                    d.vocal(),
+                    d.ficheroResultado().getFileName(),
+                    estado,
+                    d.resumenResultado());
         }
-        System.out.println("Tiempo total de la tanda: " + totalMs + " ms");
+
+        if (tiempoSecuencialMs != null) {
+            System.out.println("Tiempo secuencial: " + tiempoSecuencialMs + " ms");
+            System.out.println("Tiempo concurrente: " + informe.duracionMs() + " ms");
+        } else {
+            System.out.println("Tiempo total (" + (informe.concurrente() ? "concurrente" : "secuencial")
+                    + "): " + informe.duracionMs() + " ms");
+        }
+        System.out.println("Estado de la operacion: " + (informe.todoCorrecto() ? "COMPLETADA" : "CON ERRORES"));
     }
 }

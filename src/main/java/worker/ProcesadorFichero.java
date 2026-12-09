@@ -4,39 +4,25 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 
 public class ProcesadorFichero {
 
-    public record EstadisticasFichero(
-            Path fichero,
-            long lineas,
-            long lineasNoVacias,
-            long palabras,
-            long caracteres,
-            long tamanoBytes) {}
-
-    public EstadisticasFichero analizar(Path ruta) throws IOException {
-        if (ruta == null || !Files.exists(ruta) || !Files.isRegularFile(ruta)) {
-            throw new IOException("El fichero no existe o no es un archivo regular: " + ruta);
+    public long contarVocal(Path fichero, char vocal) throws IOException {
+        if (fichero == null || !Files.exists(fichero) || !Files.isRegularFile(fichero)) {
+            throw new IOException("El fichero no existe o no es un archivo regular: " + fichero);
         }
 
-        List<String> lineas = Files.readAllLines(ruta, StandardCharsets.UTF_8);
-        long totalLineas = lineas.size();
-        long noVacias = 0;
-        long palabras = 0;
-        long caracteres = 0;
+        char objetivoMin = Character.toLowerCase(vocal);
+        char objetivoMay = Character.toUpperCase(vocal);
+        String contenido = Files.readString(fichero, StandardCharsets.UTF_8);
 
-        for (String linea : lineas) {
-            caracteres += linea.length();
-            if (!linea.isBlank()) {
-                noVacias++;
-                String[] tokens = linea.trim().split("\\s+");
-                palabras += tokens.length;
+        long contador = 0;
+        for (int i = 0; i < contenido.length(); i++) {
+            char c = contenido.charAt(i);
+            if (c == objetivoMin || c == objetivoMay) {
+                contador++;
             }
         }
-
-        long bytes = Files.size(ruta);
-        return new EstadisticasFichero(ruta, totalLineas, noVacias, palabras, caracteres, bytes);
+        return contador;
     }
 }

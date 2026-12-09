@@ -1,3 +1,0 @@
-INFO Inicio del sistema
-WARN Disco al 75%
-INFO Proceso finalizado

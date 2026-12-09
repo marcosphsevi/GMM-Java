@@ -1,0 +1,3 @@
+Fichero: texto_prueba.txt
+Vocal: U
+Apariciones: 3

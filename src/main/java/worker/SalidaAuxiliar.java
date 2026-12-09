@@ -1,33 +1,55 @@
 package worker;
 
-import worker.ProcesadorFichero.EstadisticasFichero;
-
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
 
 /**
- * Proceso hijo auxiliar para analizar un fichero y devolver su resumen por stdout.
+ * Proceso hijo del Módulo 05.
+ * Argumentos: <rutaFichero> <vocal> <ficheroResultado> <ficheroErrores>
  */
 public class SalidaAuxiliar {
     public static void main(String[] args) {
-        if (args.length < 1 || args[0].isBlank()) {
-            System.err.println("Uso: SalidaAuxiliar <rutaFichero>");
+        if (args.length < 4) {
+            System.err.println("Uso: SalidaAuxiliar <rutaFichero> <vocal> <ficheroResultado> <ficheroErrores>");
             System.exit(1);
         }
 
-        Path ruta = Path.of(args[0]);
+        Path rutaEntrada = Path.of(args[0]);
+        char vocal = Character.toUpperCase(args[1].charAt(0));
+        Path ficheroResultado = Path.of(args[2]);
+        Path ficheroErrores = Path.of(args[3]);
+
         try {
-            EstadisticasFichero stats = new ProcesadorFichero().analizar(ruta);
-            System.out.printf("Fichero=%s | Lineas=%d | NoVacias=%d | Palabras=%d | Caracteres=%d | Bytes=%d%n",
-                    stats.fichero().getFileName(),
-                    stats.lineas(),
-                    stats.lineasNoVacias(),
-                    stats.palabras(),
-                    stats.caracteres(),
-                    stats.tamanoBytes());
+            long total = new ProcesadorFichero().contarVocal(rutaEntrada, vocal);
+            asegurarPadre(ficheroResultado);
+            String textoResultado = "Fichero: " + rutaEntrada.getFileName()
+                    + System.lineSeparator()
+                    + "Vocal: " + vocal
+                    + System.lineSeparator()
+                    + "Apariciones: " + total
+                    + System.lineSeparator();
+            Files.writeString(ficheroResultado, textoResultado, StandardCharsets.UTF_8);
             System.exit(0);
         } catch (Exception e) {
-            System.err.println("Error procesando " + ruta + ": " + e.getMessage());
+            try {
+                asegurarPadre(ficheroErrores);
+                String textoError = "[" + LocalDateTime.now() + "] Vocal " + vocal
+                        + " | Error: " + e.getMessage() + System.lineSeparator();
+                Files.writeString(ficheroErrores, textoError, StandardCharsets.UTF_8);
+            } catch (IOException ignored) {
+            }
+            System.err.println("Error en vocal " + vocal + ": " + e.getMessage());
             System.exit(2);
+        }
+    }
+
+    private static void asegurarPadre(Path ruta) throws IOException {
+        Path padre = ruta.getParent();
+        if (padre != null) {
+            Files.createDirectories(padre);
         }
     }
 }

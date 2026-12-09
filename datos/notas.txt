@@ -1,2 +1,0 @@
-Repasar procesos e hilos
-Comprobar tuberias y flujos

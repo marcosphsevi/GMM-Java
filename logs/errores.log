@@ -1,2 +1,4 @@
-=== 2026-12-09 19:46:52 | cmd.exe /c echo linea normal 1 & echo ERROR controlado 1>&2 & echo linea normal 2
+=== 2026-12-09 20:23:54 | cmd.exe /c echo linea normal 1 & echo ERROR controlado 1>&2 & echo linea normal 2
+ERROR controlado  
+=== 2026-12-09 20:23:59 | cmd.exe /c echo linea normal 1 & echo ERROR controlado 1>&2 & echo linea normal 2
 ERROR controlado  
