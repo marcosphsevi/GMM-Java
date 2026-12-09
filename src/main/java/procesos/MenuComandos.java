@@ -60,8 +60,7 @@ public class MenuComandos {
     }
 
     private void cambiarDirectorio() {
-        String entrada = Consola.leerTexto(
-                "Nueva ruta del directorio (vacío para usar el directorio actual): ");
+        String entrada = Consola.leerTexto("Nueva ruta del directorio (vacío para usar el directorio actual): ");
         Path nuevo = ejecutor.validarDirectorio(entrada);
         this.directorioTrabajo = nuevo;
         System.out.println("Directorio de trabajo actualizado a: " + directorioTrabajo);
