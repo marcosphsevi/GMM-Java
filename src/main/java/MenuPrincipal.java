@@ -1,4 +1,5 @@
 import bernstein.MenuBernstein;
+import comunicacion.MenuComunicacion;
 import entorno.MenuEntorno;
 import planificacion.MenuPlanificacion;
 import procesos.HistorialEjecuciones;
@@ -46,12 +47,8 @@ public class MenuPrincipal {
                     }
                     case 1 -> new MenuEntorno().ejecutar();
                     case 2 -> new MenuComandos(historial).ejecutar();
-                    case 3 ->{
-                        new MenuProcesos(historial).ejecutar();
-                    }
-                    case 4 ->{
-
-                    }
+                    case 3 -> new MenuProcesos(historial).ejecutar();
+                    case 4 -> new MenuComunicacion().ejecutar();
                     case 5 ->{
 
                     }
