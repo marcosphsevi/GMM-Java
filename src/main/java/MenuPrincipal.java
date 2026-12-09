@@ -1,10 +1,10 @@
 public class MenuPrincipal {
-    private void impMenu (){
-        System.out.println("""
+    private void impMenu (String so, String java, int cpus){
+        System.out.printf("""
                     GMM-JAVA | GESTOR MULTIPROCESO
-                    Sistema operativo: Windows / Linux
-                    Version de Java: ...
-                    Procesadores disponibles: ...
+                    Sistema operativo: %s
+                    Version de Java: %s
+                    Procesadores disponibles: %d
                     
                         [0] Salir
                         [1] Informacion del sistema
@@ -16,10 +16,15 @@ public class MenuPrincipal {
                         [7] Simulador de planificacion de CPU
                         [8] Consultar registros de ejecucion
                     Seleccione una opcion:
-                """);
+                """, so, java, cpus);
     }
 
     public void menu (){
-        impMenu();
+        String so = System.getProperty("os.name");
+        String java = System.getProperty("java.version");
+        int cpus = Runtime.getRuntime().availableProcessors();
+        while (true){
+            impMenu(so, java, cpus);
+        }
     }
 }
